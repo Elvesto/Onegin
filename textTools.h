@@ -4,18 +4,29 @@
 #include <stdio.h>
 
 #include "trouble.h"
+#include "setting.h"
 
-Trouble bufCreate(char** buf, const char* file);
+typedef struct {
+    char** arrayOfString;
+    char* buf;
+    size_t countStr;
+} Text;
 
-size_t textAlloc(char*** text, char* buf);
+Trouble bufCreate(Text* text, Setting* setting);
 
 size_t getCountString(char* buf);
+
+Trouble textAlloc(Text* text);
 
 int simpleSort(const void* param1, const void* param2);
 
 int reverseSort(const void* param1, const void* param2);
 
-int write(char*** text, size_t height, char* file);
+Trouble write(Text* text, Setting* setting);
+
+Trouble writeFromBuf(Text* text, Setting* setting);
+
+Trouble textDistruct(Text* text);
 
 
 #endif //TEXT_TOOLS_H_

@@ -8,28 +8,39 @@
 #include "UI.h"
 
 int main(const int argc, const char* argv[]) {
+    int err = 0;
+
     // FIXME - struct settings + FILE*
-    char* fileIN = NULL;
-    char* fileOUT = NULL;
+    // char* fileIN = NULL;
+    // char* fileOUT = NULL;
+    Setting settings = {};
+    err += Construct(&settings, argc, argv);
 
-    chooseMode(argc, argv, &fileIN, &fileOUT);
-    assert(fileIN != NULL);
-    assert(fileOUT != NULL);
 // FIXME - struct + height?
-    char** text = NULL;
+    /*char** text = NULL;
     char* buf = NULL;
-    size_t numStr = 0;
+    size_t numStr = 0;*/
+    Text text = {};
 //FIXME - constructor
-    bufCreate(&buf, fileIN);
+    err += bufCreate(&text, &settings);
 
-    numStr = textAlloc(&text, buf);
+    err += textAlloc(&text);
     
-    qsort(text, numStr, sizeof(char*), reverseSort);
-    write(&text, numStr, fileOUT);
-    qsort(text, numStr, sizeof(char*), simpleSort);
-    write(&text, numStr, fileOUT);
+    qsort(text.arrayOfString, text.countStr, sizeof(char*), reverseSort);
+    err += write(&text, &settings);
+    
+    fprintf(settings.fileOut, "-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n");
+    
+    qsort(text.arrayOfString, text.countStr, sizeof(char*), simpleSort);
+    err += write(&text, &settings);
+
+    fprintf(settings.fileOut, "------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n");
+
+    err += writeFromBuf(&text, &settings);
     
 // FIXME - destruct
-    free(buf);
-    free(text);
+    err += settingDistruct(&settings);
+    err += textDistruct(&text);
+
+    return err;
 }

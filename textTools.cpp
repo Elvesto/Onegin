@@ -5,64 +5,69 @@
 #include <malloc.h>
 #include <assert.h>
 #include <ctype.h>
+
 #include <sys/stat.h>
 
 #include "trouble.h"
 
-Trouble bufCreate(char** buf, const char* file) {
-    assert(file != NULL);
-    assert(buf != NULL);
+Trouble bufCreate(Text* text, Setting* setting) {
+    //assert(setting != NULL);
+    assert(text != NULL);
 
     struct stat info;
-    FILE* f = fopen(file, "r");
     
     // FIXME - NULL
-    if (f == NULL)
+    if (setting == NULL)
         return PTR_TROUBLE;
 
-    stat(file, &info);
-    free(*buf);
-    *buf = (char*)calloc((size_t)(info.st_size + 1), sizeof(char));
+    if (fstat(fileno(setting->fileIn), &info) != 0) {
+        return FILE_TROUBLE;
+    };
+    free(text->buf);
+    text->buf = (char*)calloc((size_t)(info.st_size + 1), sizeof(char));
 
     // FIXME NULL
-    if (*buf == NULL)
+    if (text->buf == NULL)
         return PTR_TROUBLE;
 
-    fread(*buf, sizeof(char), (size_t)info.st_size, f);
+    fread(text->buf, sizeof(char), (size_t)info.st_size, setting->fileIn);
 
-    (*buf)[info.st_size] = '\0';
-    fclose(f);
+    (text->buf)[info.st_size] = '\0';
+    //printf("%s\n", *buf);
 
     return OK;
 }
 
 size_t getCountString(char* buf) {
+    assert(buf != NULL);
     size_t res = 0;
     char* ptr = buf;
     for (res = 0; (ptr = strchr(ptr, '\n')) != NULL; res++) {ptr++;}
     return res + 1;
 }
 
-size_t textAlloc(char*** text, char* buf) {
+Trouble textAlloc(Text* text) {
     //FIXME - assert
     assert(text != NULL);
-    free(*text);
-    assert(buf != NULL);
 
-    size_t countStr = getCountString(buf);
-    *text = (char**)calloc(countStr, sizeof(char*));
-    assert(*text != NULL);
+    free(text->arrayOfString);
+
+    text->countStr = getCountString(text->buf);
+
+    text->arrayOfString = (char**)calloc(text->countStr, sizeof(char*));
+    if (text->arrayOfString == NULL)
+        return PTR_TROUBLE;
     
-    (*text)[0] = buf;
-    char* ptr = strchr(buf, '\n');
+    (text->arrayOfString)[0] = text->buf;
 
+    char* ptr = strchr(text->buf, '\n');
     for (size_t j = 1; ptr != NULL; j++) {
-        (*text)[j] = ptr + 1;
+        (text->arrayOfString)[j] = ptr + 1;
         *(ptr) = '\0';
         ptr = strchr(ptr + 1, '\n');
     }
 
-    return countStr;
+    return OK;
 }
 
 int simpleSort(const void* param1, const void* param2) {
@@ -110,17 +115,38 @@ int reverseSort(const void* param1, const void* param2) {
     return 0;
 }
 
-int write(char*** text, size_t height, char* file) {
-    assert(file != NULL);
-    assert(*text != NULL);
+Trouble write(Text* text, Setting* setting) {
+    assert(setting != NULL);
+    assert(text != NULL);
+    assert(text->arrayOfString != NULL);
 
-    FILE* f = fopen(file, "a");
-
-    for (size_t i = 0; i < height && ((*text)[i] != NULL); i++) {
-        fprintf(f, "%s\n", (*text)[i]);
+    for (size_t i = 0; i < text->countStr && ((text->arrayOfString)[i] != NULL); i++) {
+        fprintf(setting->fileOut, "%s\n", (text->arrayOfString)[i]);
     }
 
-    fclose(f);
+    return OK;
+}
 
-    return 0;
+Trouble writeFromBuf(Text* text, Setting* setting) {
+    assert(text != NULL);
+    assert(setting != NULL);
+
+    size_t countStr = text->countStr;
+    char* buf = text->buf;
+
+    for (size_t i = 0; i < countStr; i++) {
+        fprintf(setting->fileOut, "%s\n", buf);
+        buf += strlen(buf) + 1;
+    }
+    // text->buf = buf;
+    return OK;
+}
+
+Trouble textDistruct(Text* text) {
+    assert(text != NULL);
+
+    free(text->buf);
+    free(text->arrayOfString);
+
+    return OK;
 }

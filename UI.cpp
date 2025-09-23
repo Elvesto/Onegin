@@ -6,7 +6,6 @@
 #include <stdlib.h>
 
 #include "colors.h"
-#include "trouble.h"
 
 
 void help() {
@@ -49,7 +48,7 @@ int chooseMode(const int argc, const char* argv[], char** fileIN, char** fileOUT
                 break;
             default:
             case '?':
-                fprintf(stdout, "Invalid argument");
+                fprintf(stderr, "Invalid argument");
                 break;
         }
     }
